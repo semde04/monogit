@@ -119,21 +119,20 @@ Les PR principales de chaque membre sont liées dans `docs/report.pdf`, section 
 - API : `https://lostfound-api-4kaz.onrender.com/api/v1`
 - Portail admin : `https://lostfound-admin-74fa4.web.app`
 - Dépôt : `https://github.com/semde04/monogit`
-- Release `v1.0.0` et APK : `[à compléter avant soutenance]`
-- Vidéo de démo (≤ 3 min) : `[à compléter avant soutenance]`
-- Issue board : `[à compléter avant soutenance]`
+- Release `v1.0.0` et APK : `https://github.com/semde04/monogit/releases/tag/v1.0.0`
+- Vidéo de démo (≤ 3 min) : ` https://drive.google.com/file/d/12BkRhZo41YOl1JFU72Z_4j9_WYtRS_y-/view?usp=sharing `
 - Design document et captures : `docs/design.pdf`, `docs/screenshots/`
 
 ## Comptes de test par rôle
 
-- Étudiant : `[email] / [mot de passe]` — rôle `user`, sans annonce.
-- Propriétaire : `[email] / [mot de passe]` — rôle `user`, avec au moins une annonce.
-- Administrateur : `[email] / [mot de passe]` — rôle `admin`.
+- 1er utilisateur : `drilankert@gmail.com / Landry2003@@` — rôle `user`.
+- 2e utilisateur: `ednik@gmail.com  / swdgmartial123` — rôle `user`.
+- Administrateur : `teddynikiema@gmail.com / teddynike2003.com` — rôle `admin`.
 
 Ces identifiants doivent être renseignés avant la soutenance ; aucun secret de production n’est versionné.
 
 ## Limites connues
 
-- Les photos sont stockées en base en base64 (limite 800 000 caractères) ; aucun stockage objet n’est configuré.
+- Les photos sont stockées en base en base64 (limite 800 000 caractères) ; aucun stockage objet n’est configuré
 - Les notifications push nécessitent les identifiants Firebase fournis localement (`google-services.json` et `firebase_options.dart`, déjà présents dans le dépôt pour le projet de démonstration).
 - Le refresh token est révoqué en cas de réutilisation : toutes les sessions du même utilisateur sont alors invalidées.
