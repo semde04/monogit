@@ -13,6 +13,7 @@ import '../../features/items/presentation/pages/items_page.dart';
 import '../../features/messages/presentation/pages/chat_page.dart';
 import '../../features/moderation/presentation/pages/admin_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/restitutions/presentation/pages/restitutions_page.dart';
 import '../../shared/main_shell.dart';
 
 class _AuthRefresh extends ChangeNotifier {
@@ -99,6 +100,10 @@ GoRouter createAppRouter(AuthBloc auth) => GoRouter(
         GoRoute(
           path: '/claims',
           builder: (context, state) => const ClaimsPage(),
+        ),
+        GoRoute(
+          path: '/restitutions',
+          builder: (context, state) => const RestitutionsPage(),
         ),
         GoRoute(
           path: '/profile',

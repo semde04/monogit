@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/di/injection.dart';
+import '../../../restitutions/domain/entities/restitution_report.dart';
+import '../../../restitutions/presentation/bloc/restitutions_bloc.dart';
 import '../../domain/entities/admin_activity.dart';
 import '../../domain/entities/admin_overview.dart';
 import '../bloc/moderation_bloc.dart';
@@ -24,14 +26,25 @@ class AdminPage extends StatelessWidget {
   const AdminPage({super.key});
 
   @override
-  Widget build(BuildContext context) => BlocProvider(
-    create: (_) {
-      final bloc = getIt<ModerationBloc>()..add(const AdminOverviewRequested());
-      bloc
-        ..add(const AdminActivityRequested())
-        ..add(const AdminItemsRequested());
-      return bloc;
-    },
+  Widget build(BuildContext context) => MultiBlocProvider(
+    providers: [
+      BlocProvider(
+        create: (_) {
+          final bloc = getIt<ModerationBloc>()
+            ..add(const AdminOverviewRequested())
+            ..add(const AdminActivityRequested())
+            ..add(const AdminItemsRequested());
+          return bloc;
+        },
+      ),
+      BlocProvider(
+        create: (_) {
+          final bloc = getIt<RestitutionsBloc>()
+            ..add(const AdminRestitutionReportsRequested(status: 'pending'));
+          return bloc;
+        },
+      ),
+    ],
     child: const _AdminView(),
   );
 }
@@ -53,6 +66,11 @@ void _refreshAll(BuildContext context) {
         isReturned: filters.isReturned,
       ),
     );
+  context.read<RestitutionsBloc>().add(
+    AdminRestitutionReportsRequested(
+      status: context.read<RestitutionsBloc>().state.reportsStatus,
+    ),
+  );
 }
 
 void _requestItems(
@@ -109,6 +127,7 @@ const _navItems = <_NavItem>[
   _NavItem(Icons.dashboard_outlined, 'Vue d’ensemble'),
   _NavItem(Icons.timeline_outlined, 'Activité'),
   _NavItem(Icons.inventory_2_outlined, 'Annonces'),
+  _NavItem(Icons.gavel_outlined, 'Litiges'),
   _NavItem(Icons.people_outline, 'Comptes'),
 ];
 
@@ -196,12 +215,14 @@ class _AdminViewState extends State<_AdminView> {
   final _overviewKey = GlobalKey();
   final _activityKey = GlobalKey();
   final _itemsKey = GlobalKey();
+  final _reportsKey = GlobalKey();
   final _usersKey = GlobalKey();
 
   late final List<GlobalKey> _sectionKeys = [
     _overviewKey,
     _activityKey,
     _itemsKey,
+    _reportsKey,
     _usersKey,
   ];
 
@@ -262,49 +283,64 @@ class _AdminViewState extends State<_AdminView> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      BlocListener<ModerationBloc, ModerationState>(
-        listenWhen: (previous, current) =>
-            previous.failure != current.failure && current.failure != null,
-        listener: (context, state) =>
-            ScaffoldMessenger.of(context)
-                .showSnackBar(SnackBar(content: Text(state.failure!.message))),
-        child: Scaffold(
-          appBar: _buildAppBar(context),
-          body: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 1080;
-              return BlocBuilder<ModerationBloc, ModerationState>(
-                builder: (context, state) => wide
-                    ? Row(
-                        children: [
-                          _buildRail(),
-                          const VerticalDivider(width: 1, color: _line),
-                          Expanded(child: _buildState(context, state)),
-                        ],
-                      )
-                    : _buildState(context, state),
-              );
-            },
-          ),
-          bottomNavigationBar: LayoutBuilder(
-            builder: (context, constraints) => constraints.maxWidth >= 1080
-                ? const SizedBox.shrink()
-                : NavigationBar(
-                    selectedIndex: _selectedIndex,
-                    onDestinationSelected: _selectDestination,
-                    backgroundColor: Colors.white,
-                    destinations: [
-                      for (final item in _navItems)
-                        NavigationDestination(
-                          icon: Icon(item.icon),
-                          label: item.label,
-                        ),
-                    ],
-                  ),
-          ),
+  Widget build(
+    BuildContext context,
+  ) => BlocListener<RestitutionsBloc, RestitutionState>(
+    listenWhen: (previous, current) =>
+        (previous.reportsFailure?.message != current.reportsFailure?.message &&
+            current.reportsFailure != null) ||
+        (previous.resolutionMessage != current.resolutionMessage &&
+            current.resolutionMessage != null),
+    listener: (context, state) {
+      final message = state.resolutionMessage ?? state.reportsFailure?.message;
+      if (message == null) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(message)));
+    },
+    child: BlocListener<ModerationBloc, ModerationState>(
+      listenWhen: (previous, current) =>
+          previous.failure != current.failure && current.failure != null,
+      listener: (context, state) =>
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(state.failure!.message))),
+      child: Scaffold(
+        appBar: _buildAppBar(context),
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 1080;
+            return BlocBuilder<ModerationBloc, ModerationState>(
+              builder: (context, state) => wide
+                  ? Row(
+                      children: [
+                        _buildRail(),
+                        const VerticalDivider(width: 1, color: _line),
+                        Expanded(child: _buildState(context, state)),
+                      ],
+                    )
+                  : _buildState(context, state),
+            );
+          },
         ),
-      );
+        bottomNavigationBar: LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth >= 1080
+              ? const SizedBox.shrink()
+              : NavigationBar(
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: _selectDestination,
+                  backgroundColor: Colors.white,
+                  destinations: [
+                    for (final item in _navItems)
+                      NavigationDestination(
+                        icon: Icon(item.icon),
+                        label: item.label,
+                      ),
+                  ],
+                ),
+        ),
+      ),
+    ),
+  );
 
   PreferredSizeWidget _buildAppBar(BuildContext context) => AppBar(
     titleSpacing: 16,
@@ -466,6 +502,8 @@ class _AdminViewState extends State<_AdminView> {
               );
             },
           ),
+          const SizedBox(height: 16),
+          _DisputesPanel(key: _reportsKey),
           const SizedBox(height: 16),
           _UsersPanel(
             key: _usersKey,
@@ -1298,6 +1336,270 @@ Future<void> _requestSuspension(
     ),
   );
 }
+
+const _reportStatusFilters = <String?, String>{
+  'pending': 'En attente',
+  null: 'Tous',
+  'resolved': 'Traités',
+  'dismissed': 'Rejetés',
+};
+
+const _reportReasonLabels = <String, String>{
+  'WRONG_OWNER': 'Mauvais propriétaire',
+  'FAKE_ITEM': 'Objet fictif',
+  'IMPROPER_RETURN': 'Restitution irrégulière',
+  'OTHER': 'Autre motif',
+};
+
+class _DisputesPanel extends StatelessWidget {
+  const _DisputesPanel({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<RestitutionsBloc, RestitutionState>(
+        builder: (context, state) => _Panel(
+          icon: Icons.gavel_outlined,
+          title: 'Litiges de restitution',
+          subtitle: '${state.reports.length} signalement(s) affiché(s)',
+          action: state.reportsLoading
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : null,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 7,
+                children: [
+                  for (final entry in _reportStatusFilters.entries)
+                    ChoiceChip(
+                      label: Text(entry.value),
+                      selected: state.reportsStatus == entry.key,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => context.read<RestitutionsBloc>().add(
+                        AdminRestitutionReportsRequested(status: entry.key),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (state.reportsFailure != null && state.reports.isEmpty)
+                _InlineMessage(
+                  message: state.reportsFailure!.message,
+                  icon: Icons.error_outline,
+                )
+              else if (state.reports.isEmpty)
+                const _InlineMessage(
+                  message: 'Aucun litige pour ce filtre.',
+                  icon: Icons.verified_outlined,
+                )
+              else
+                Column(
+                  children: [
+                    for (final report in state.reports)
+                      _DisputeRow(
+                        report: report,
+                        busy: state.busyReportId == report.id,
+                      ),
+                  ],
+                ),
+              if ((state.reportsPage?.totalPages ?? 0) >
+                  (state.reportsPage?.page ?? 0))
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: state.reportsLoading
+                        ? null
+                        : () => context.read<RestitutionsBloc>().add(
+                            AdminRestitutionReportsRequested(
+                              page: (state.reportsPage?.page ?? 1) + 1,
+                              status: state.reportsStatus,
+                            ),
+                          ),
+                    icon: const Icon(Icons.expand_more),
+                    label: const Text('Voir plus'),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+}
+
+class _DisputeRow extends StatelessWidget {
+  const _DisputeRow({required this.report, required this.busy});
+
+  final RestitutionReport report;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = switch (report.status) {
+      'resolved' => const _Tone(_brandSoft, _brand),
+      'dismissed' => const _Tone(_surface, _muted),
+      _ => const _Tone(_warningSoft, _warning),
+    };
+    return Container(
+      margin: const EdgeInsets.only(bottom: 9),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: _line),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  report.itemTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: tone.background,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  _reportStatusLabel(report.status),
+                  style: TextStyle(
+                    color: tone.foreground,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            '${_reportReasonLabels[report.reason] ?? 'Autre motif'} · ${report.reporterName} · ${_formatDate(report.createdAt)}',
+            style: const TextStyle(color: _muted, fontSize: 11),
+          ),
+          const SizedBox(height: 6),
+          Text(report.details, style: const TextStyle(fontSize: 12)),
+          if (report.status == 'pending')
+            Align(
+              alignment: Alignment.centerRight,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () =>
+                              _openDecisionDialog(context, report, 'dismissed'),
+                    child: const Text('Rejeter'),
+                  ),
+                  FilledButton.tonal(
+                    onPressed: busy
+                        ? null
+                        : () =>
+                              _openDecisionDialog(context, report, 'resolved'),
+                    child: const Text('Traiter'),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _openDecisionDialog(
+  BuildContext context,
+  RestitutionReport report,
+  String status,
+) async {
+  final noteController = TextEditingController();
+  String? error;
+  final note = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (context, setState) => AlertDialog(
+        title: Text(
+          status == 'resolved'
+              ? 'Traiter le signalement'
+              : 'Rejeter le signalement',
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              report.itemTitle,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: noteController,
+              minLines: 2,
+              maxLines: 4,
+              maxLength: 300,
+              decoration: InputDecoration(
+                labelText: status == 'resolved'
+                    ? 'Décision prise (3 caractères minimum)'
+                    : 'Motif du rejet (facultatif)',
+                border: const OutlineInputBorder(),
+              ),
+            ),
+            if (error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  error!,
+                  style: const TextStyle(color: _danger, fontSize: 12),
+                ),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Annuler'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = noteController.text.trim();
+              if (status == 'resolved' && value.length < 3) {
+                setState(
+                  () => error = 'Ajoutez une décision de 3 caractères minimum.',
+                );
+                return;
+              }
+              Navigator.pop(dialogContext, value);
+            },
+            child: const Text('Confirmer'),
+          ),
+        ],
+      ),
+    ),
+  );
+  noteController.dispose();
+  if (note == null || !context.mounted) return;
+  context.read<RestitutionsBloc>().add(
+    AdminRestitutionReportResolved(
+      reportId: report.id,
+      status: status,
+      note: note.isEmpty ? null : note,
+    ),
+  );
+}
+
+String _reportStatusLabel(String status) => switch (status) {
+  'resolved' => 'Traité',
+  'dismissed' => 'Rejeté',
+  _ => 'En attente',
+};
 
 class _UsersPanel extends StatelessWidget {
   const _UsersPanel({

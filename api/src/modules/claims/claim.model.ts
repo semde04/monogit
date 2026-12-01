@@ -1,5 +1,25 @@
 import { model, Schema, type InferSchemaType } from 'mongoose';
 
+const claimTimelineTypes = [
+  'claim.created',
+  'claim.status',
+  'claim.return.confirmation',
+  'claim.returned',
+] as const;
+
+const claimTimelineRoles = ['claimant', 'owner', 'system'] as const;
+
+const claimTimelineSchema = new Schema(
+  {
+    type: { type: String, enum: claimTimelineTypes, required: true },
+    actorRole: { type: String, enum: claimTimelineRoles, required: true },
+    actorName: { type: String, required: true, maxlength: 120 },
+    summary: { type: String, required: true, maxlength: 300 },
+    at: { type: Date, required: true, default: Date.now },
+  },
+  { _id: false },
+);
+
 const claimSchema = new Schema(
   {
     item: { type: Schema.Types.ObjectId, ref: 'Item', required: true, index: true },
@@ -21,6 +41,7 @@ const claimSchema = new Schema(
       recipientName: { type: String },
       confirmedAt: { type: Date },
     },
+    timeline: { type: [claimTimelineSchema], default: [] },
   },
   { timestamps: true },
 );

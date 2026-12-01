@@ -10,6 +10,7 @@ import itemRoutes from './modules/items/item.routes.ts';
 import claimRoutes from './modules/claims/claim.routes.ts';
 import messageRoutes from './modules/messages/message.routes.ts';
 import adminRoutes from './modules/admin/admin.routes.ts';
+import restitutionRoutes from './modules/restitutions/restitution.routes.ts';
 import { AppError } from './shared/errors.ts';
 import { errorHandler } from './shared/error-handler.ts';
 
@@ -57,6 +58,7 @@ export function createApp() {
   app.use('/api/v1/claims', claimRoutes);
   app.use('/api/v1/messages', messageRoutes);
   app.use('/api/v1/admin', adminRoutes);
+  app.use('/api/v1/restitutions', restitutionRoutes);
 
   app.use((_req, _res, next) => {
     next(new AppError('Route introuvable.', 404, 'NOT_FOUND'));

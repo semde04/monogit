@@ -10,8 +10,10 @@ class MainShell extends StatelessWidget {
     final path = GoRouterState.of(context).uri.path;
     final index = path.startsWith('/claims') || path.startsWith('/chat')
         ? 1
-        : path.startsWith('/profile')
+        : path.startsWith('/restitutions')
         ? 2
+        : path.startsWith('/profile')
+        ? 3
         : 0;
     return Scaffold(
       body: child,
@@ -34,6 +36,7 @@ class MainShell extends StatelessWidget {
         onDestinationSelected: (value) => context.go(switch (value) {
           0 => '/discover',
           1 => '/claims',
+          2 => '/restitutions',
           _ => '/profile',
         }),
         destinations: const [
@@ -46,6 +49,11 @@ class MainShell extends StatelessWidget {
             icon: Icon(Icons.forum_outlined),
             selectedIcon: Icon(Icons.forum),
             label: 'Échanges',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.redeem_outlined),
+            selectedIcon: Icon(Icons.redeem),
+            label: 'Restitutions',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

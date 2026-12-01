@@ -192,3 +192,37 @@ Content-Type: application/json
 ### 23. Journal des objets retrouvés
 GET {{base}}/admin/activity?page=1&limit=20&type=item.returned
 Authorization: Bearer {{adminToken}}
+
+### 24. Historique public anonymisé des restitutions
+# @name getRestitutions
+GET {{base}}/restitutions?search=sac&category=BAGS&type=FOUND&page=1&limit=20
+Authorization: Bearer {{tokenUser2}}
+
+@restitutionId = {{getRestitutions.response.body.data[0]._id}}
+
+### 25. Signaler une restitution
+# @name reportRestitution
+POST {{base}}/restitutions/{{restitutionId}}/reports
+Authorization: Bearer {{tokenUser2}}
+Content-Type: application/json
+
+{
+  "reason": "WRONG_OWNER",
+  "details": "La restitution a concerné la mauvaise personne."
+}
+
+@restitutionReportId = {{reportRestitution.response.body.data._id}}
+
+### 26. File des litiges de restitution
+GET {{base}}/admin/restitution-reports?status=pending&page=1&limit=20
+Authorization: Bearer {{adminToken}}
+
+### 27. Traiter un litige de restitution
+PATCH {{base}}/admin/restitution-reports/{{restitutionReportId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "resolved",
+  "note": "Propriétaire erroné confirmé, restitution annulée."
+}

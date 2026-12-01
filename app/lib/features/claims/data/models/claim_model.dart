@@ -16,6 +16,21 @@ class ClaimModel {
     final receipt = json['returnReceipt'] is Map<String, dynamic>
         ? json['returnReceipt'] as Map<String, dynamic>
         : const <String, dynamic>{};
+    final createdAt =
+        DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
+        DateTime.now();
+    final timeline = (json['timeline'] as List<dynamic>? ?? const <dynamic>[])
+        .whereType<Map<String, dynamic>>()
+        .map(
+          (entry) => ClaimTimelineEntry(
+            type: entry['type']?.toString() ?? 'claim.status',
+            actorRole: entry['actorRole']?.toString() ?? 'system',
+            actorName: entry['actorName']?.toString() ?? 'LostFound',
+            summary: entry['summary']?.toString() ?? '',
+            at: DateTime.tryParse(entry['at']?.toString() ?? '') ?? createdAt,
+          ),
+        )
+        .toList();
     return ClaimModel(
       Claim(
         id: (json['_id'] ?? json['id'] ?? '').toString(),
@@ -36,9 +51,7 @@ class ClaimModel {
         claimantName: claimantMap['name']?.toString() ?? 'Utilisateur',
         status: json['status']?.toString() ?? 'pending',
         proofAnswer: json['proofAnswer']?.toString() ?? '',
-        createdAt:
-            DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
-            DateTime.now(),
+        createdAt: createdAt,
         ownerConfirmedReturn: json['ownerConfirmedReturnAt'] != null,
         claimantConfirmedReturn: json['claimantConfirmedReturnAt'] != null,
         returnedAt: DateTime.tryParse(
@@ -54,6 +67,7 @@ class ClaimModel {
                     ? receipt['recipient']['name']
                     : receipt['recipientName'])
                 ?.toString(),
+        timeline: timeline,
       ),
     );
   }

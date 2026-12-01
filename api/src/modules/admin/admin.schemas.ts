@@ -2,6 +2,10 @@ import { z } from 'zod';
 import { paginationSchema } from '../../shared/pagination.ts';
 import { itemQuerySchema } from '../items/item.schemas.ts';
 import { activityTypes } from './activity.model.ts';
+import {
+  restitutionReportQuerySchema,
+  resolveRestitutionReportSchema,
+} from '../restitutions/restitution.schemas.ts';
 
 const queryBoolean = z.enum(['true', 'false']).transform((value) => value === 'true');
 
@@ -35,3 +39,6 @@ export type ModerateItemInput = z.infer<typeof moderateItemSchema>;
 export type AdminItemQueryInput = z.infer<typeof adminItemQuerySchema>;
 export type SuspensionInput = z.infer<typeof suspensionSchema>;
 export type ActivityQueryInput = z.infer<typeof activityQuerySchema>;
+export { restitutionReportQuerySchema, resolveRestitutionReportSchema };
+export type RestitutionReportQueryInput = z.infer<typeof restitutionReportQuerySchema>;
+export type ResolveRestitutionReportInput = z.infer<typeof resolveRestitutionReportSchema>;

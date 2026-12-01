@@ -31,7 +31,7 @@ export async function resetDatabase() {
   assertSafeTestDatabaseUri();
   await mongoose.connection.dropDatabase();
   await Promise.all(
-    Object.values(mongoose.models).map((model) => model.syncIndexes()),
+    Object.values(mongoose.models).map((model) => model.createIndexes()),
   );
 }
 

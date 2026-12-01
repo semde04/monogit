@@ -5,6 +5,7 @@ import { ClaimModel } from './claim.model.ts';
 import { UserModel } from '../auth/user.model.ts';
 import { sendPushToUser } from '../../shared/push-notifications.ts';
 import { recordActivity } from '../admin/activity.service.ts';
+import { recordRestitution } from '../restitutions/restitution.service.ts';
 import type { CreateClaimInput, UpdateClaimStatusInput } from './claim.schemas.ts';
 import type { PaginationInput } from '../../shared/pagination.ts';
 
@@ -37,6 +38,8 @@ export async function createClaim(claimantId: string, input: CreateClaimInput) {
     throw new AppError('Une réclamation est déjà en attente.', 409, 'CLAIM_ALREADY_EXISTS');
   }
 
+  const claimant = await UserModel.findById(claimantId).select('name').lean();
+  const claimantName = claimant?.name ?? 'Le demandeur';
   let claim;
   try {
     claim = await ClaimModel.create({
@@ -46,6 +49,15 @@ export async function createClaim(claimantId: string, input: CreateClaimInput) {
       itemTitleSnapshot: item.title,
       itemTypeSnapshot: item.type,
       itemOwnerSnapshot: item.owner,
+      timeline: [
+        {
+          type: 'claim.created',
+          actorRole: 'claimant',
+          actorName: claimantName,
+          summary: `${claimantName} a réclamé « ${item.title} »`,
+          at: new Date(),
+        },
+      ],
     });
   } catch (error) {
     if (
@@ -64,17 +76,14 @@ export async function createClaim(claimantId: string, input: CreateClaimInput) {
     targetType: 'claim',
     targetId: claim.id,
   });
-  const claimant = await UserModel.findById(claimantId).select('name').lean();
-  if (claimant) {
-    void sendPushToUser(
-      item.owner.toString(),
-      {
-        title: 'Nouvelle réclamation',
-        body: `${claimant.name} a réclamé « ${item.title} »`,
-      },
-      { type: 'claim', claimId: claim.id, itemId: item.id },
-    );
-  }
+  void sendPushToUser(
+    item.owner.toString(),
+    {
+      title: 'Nouvelle réclamation',
+      body: `${claimantName} a réclamé « ${item.title} »`,
+    },
+    { type: 'claim', claimId: claim.id, itemId: item.id },
+  );
   return claim;
 }
 
@@ -106,7 +115,7 @@ export async function updateClaimStatus(
   if (!isValidObjectId(claimId)) {
     throw new AppError('Réclamation introuvable.', 404, 'CLAIM_NOT_FOUND');
   }
-  const claim = await ClaimModel.findById(claimId).select('item claimant status');
+  const claim = await ClaimModel.findById(claimId).select('item claimant status itemTitleSnapshot');
   if (!claim) throw new AppError('Réclamation introuvable.', 404, 'CLAIM_NOT_FOUND');
 
   const ownsItem = await ItemModel.exists({ _id: claim.item, owner: ownerId });
@@ -115,9 +124,23 @@ export async function updateClaimStatus(
     throw new AppError('Cette réclamation a déjà été traitée.', 409, 'CLAIM_ALREADY_RESOLVED');
   }
 
+  const owner = await UserModel.findById(ownerId).select('name').lean();
+  const ownerName = owner?.name ?? 'Le propriétaire';
+  const decision = input.status === 'accepted' ? 'accepté' : 'refusé';
   const updated = await ClaimModel.findOneAndUpdate(
     { _id: claimId, status: 'pending' },
-    { $set: { status: input.status } },
+    {
+      $set: { status: input.status },
+      $push: {
+        timeline: {
+          type: 'claim.status',
+          actorRole: 'owner',
+          actorName: ownerName,
+          summary: `${ownerName} a ${decision} la réclamation`,
+          at: new Date(),
+        },
+      },
+    },
     { new: true },
   );
   if (!updated) {
@@ -150,7 +173,7 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
   }
   const claim = await ClaimModel.findById(claimId);
   if (!claim) throw new AppError('Réclamation introuvable.', 404, 'CLAIM_NOT_FOUND');
-  const item = await ItemModel.findById(claim.item).select('title type owner');
+  const item = await ItemModel.findById(claim.item).select('title type category owner');
   if (!item) throw new AppError('Annonce introuvable.', 404, 'ITEM_NOT_FOUND');
   const ownerId = item.owner.toString();
   const isOwner = userId === ownerId;
@@ -162,6 +185,10 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
   if (claim.status !== 'accepted') {
     throw new AppError('La réclamation doit être acceptée avant de confirmer la remise.', 409, 'CLAIM_NOT_ACCEPTED');
   }
+
+  const actor = await UserModel.findById(userId).select('name').lean();
+  const actorName = actor?.name ?? 'Le participant';
+  const actorRole = isOwner ? 'owner' : 'claimant';
   if (isOwner) {
     if (claim.ownerConfirmedReturnAt) throw new AppError('Votre confirmation est déjà enregistrée.', 409, 'RETURN_ALREADY_CONFIRMED');
     claim.ownerConfirmedReturnAt = new Date();
@@ -169,6 +196,13 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
     if (claim.claimantConfirmedReturnAt) throw new AppError('Votre confirmation est déjà enregistrée.', 409, 'RETURN_ALREADY_CONFIRMED');
     claim.claimantConfirmedReturnAt = new Date();
   }
+  claim.timeline.push({
+    type: 'claim.return.confirmation',
+    actorRole,
+    actorName,
+    summary: `${actorName} a confirmé la remise`,
+    at: new Date(),
+  });
 
   const otherId = userId === ownerId ? claim.claimant.toString() : ownerId;
   if (claim.ownerConfirmedReturnAt && claim.claimantConfirmedReturnAt) {
@@ -178,6 +212,13 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
     ]);
     const finderIsOwner = item.type === 'FOUND';
     const confirmedAt = new Date();
+    claim.timeline.push({
+      type: 'claim.returned',
+      actorRole: 'system',
+      actorName: 'LostFound',
+      summary: `Restitution enregistrée pour « ${item.title} »`,
+      at: confirmedAt,
+    });
     claim.status = 'returned';
     claim.returnedAt = confirmedAt;
     claim.returnReceipt = {
@@ -192,6 +233,13 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
     item.isClosed = true;
     await item.save();
     await claim.save();
+    await recordRestitution({
+      claimId: claim.id,
+      itemTitle: item.title,
+      itemType: item.type as 'FOUND' | 'LOST',
+      category: item.category,
+      returnedAt: confirmedAt,
+    }).catch(() => undefined);
     await recordActivity({
       type: 'item.returned',
       actorId: userId,

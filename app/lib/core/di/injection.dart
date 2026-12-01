@@ -25,6 +25,10 @@ import '../../features/moderation/data/datasources/moderation_remote_data_source
 import '../../features/moderation/data/repositories/moderation_repository_impl.dart';
 import '../../features/moderation/domain/repositories/moderation_repository.dart';
 import '../../features/moderation/presentation/bloc/moderation_bloc.dart';
+import '../../features/restitutions/data/datasources/restitution_remote_data_source.dart';
+import '../../features/restitutions/data/repositories/restitution_repository_impl.dart';
+import '../../features/restitutions/domain/repositories/restitution_repository.dart';
+import '../../features/restitutions/presentation/bloc/restitutions_bloc.dart';
 
 final getIt = GetIt.instance;
 
@@ -64,4 +68,10 @@ Future<void> configureDependencies() async {
     () => ModerationRepositoryImpl(getIt()),
   );
   getIt.registerFactory(() => ModerationBloc(getIt()));
+
+  getIt.registerLazySingleton(() => RestitutionRemoteDataSource(getIt<Dio>()));
+  getIt.registerLazySingleton<RestitutionRepository>(
+    () => RestitutionRepositoryImpl(getIt()),
+  );
+  getIt.registerFactory(() => RestitutionsBloc(getIt()));
 }

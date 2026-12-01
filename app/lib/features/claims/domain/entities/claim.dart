@@ -1,5 +1,21 @@
 import 'package:equatable/equatable.dart';
 
+class ClaimTimelineEntry extends Equatable {
+  const ClaimTimelineEntry({
+    required this.type,
+    required this.actorRole,
+    required this.actorName,
+    required this.summary,
+    required this.at,
+  });
+
+  final String type, actorRole, actorName, summary;
+  final DateTime at;
+
+  @override
+  List<Object?> get props => [type, actorRole, actorName, summary, at];
+}
+
 class Claim extends Equatable {
   const Claim({
     required this.id,
@@ -17,6 +33,7 @@ class Claim extends Equatable {
     this.returnedAt,
     this.finderName,
     this.recipientName,
+    this.timeline = const [],
   });
   final String id,
       itemId,
@@ -31,6 +48,7 @@ class Claim extends Equatable {
   final bool ownerConfirmedReturn, claimantConfirmedReturn;
   final DateTime? returnedAt;
   final String? finderName, recipientName;
+  final List<ClaimTimelineEntry> timeline;
 
   Claim copyWith({
     String? status,
@@ -39,6 +57,7 @@ class Claim extends Equatable {
     DateTime? returnedAt,
     String? finderName,
     String? recipientName,
+    List<ClaimTimelineEntry>? timeline,
   }) => Claim(
     id: id,
     itemId: itemId,
@@ -56,6 +75,7 @@ class Claim extends Equatable {
     returnedAt: returnedAt ?? this.returnedAt,
     finderName: finderName ?? this.finderName,
     recipientName: recipientName ?? this.recipientName,
+    timeline: timeline ?? this.timeline,
   );
 
   @override
@@ -75,5 +95,6 @@ class Claim extends Equatable {
     returnedAt,
     finderName,
     recipientName,
+    timeline,
   ];
 }

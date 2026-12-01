@@ -14,6 +14,8 @@ export const activityTypes = [
   'message.sent',
   'admin.moderation',
   'admin.user.suspension',
+  'admin.restitution.report',
+  'admin.restitution.report.resolved',
 ] as const;
 
 export type ActivityType = (typeof activityTypes)[number];

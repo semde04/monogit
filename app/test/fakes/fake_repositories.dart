@@ -12,6 +12,9 @@ import 'package:lostfound_app/features/messages/domain/repositories/message_repo
 import 'package:lostfound_app/features/moderation/domain/entities/admin_activity.dart';
 import 'package:lostfound_app/features/moderation/domain/entities/admin_overview.dart';
 import 'package:lostfound_app/features/moderation/domain/repositories/moderation_repository.dart';
+import 'package:lostfound_app/features/restitutions/domain/entities/restitution.dart';
+import 'package:lostfound_app/features/restitutions/domain/entities/restitution_report.dart';
+import 'package:lostfound_app/features/restitutions/domain/repositories/restitution_repository.dart';
 
 const testUser = AppUser(
   id: 'u1',
@@ -97,6 +100,42 @@ final testAdminItemsPage = AdminItemPage(
   items: [testAdminItem],
   page: 1,
   totalPages: 2,
+);
+
+final testRestitution = Restitution(
+  id: 'r1',
+  itemTitle: 'Sac restitué',
+  itemType: 'FOUND',
+  category: 'BAGS',
+  returnedAt: DateTime(2026, 11, 30),
+  reportsCount: 1,
+);
+
+final testRestitutionPage = RestitutionPage(
+  items: [testRestitution],
+  page: 1,
+  totalPages: 2,
+);
+
+final testRestitutionReport = RestitutionReport(
+  id: 'rr1',
+  recordId: 'r1',
+  itemTitle: 'Sac restitué',
+  itemType: 'FOUND',
+  category: 'BAGS',
+  returnedAt: DateTime(2026, 11, 30),
+  reporterName: 'Bob',
+  reporterEmail: 'bob@univ.fr',
+  reason: 'WRONG_OWNER',
+  details: 'Le sac a été rendu à la mauvaise personne.',
+  status: 'pending',
+  createdAt: DateTime(2026, 12, 1),
+);
+
+final testRestitutionReportPage = RestitutionReportPage(
+  items: [testRestitutionReport],
+  page: 1,
+  totalPages: 1,
 );
 
 class FakeAuthRepository implements AuthRepository {
@@ -322,5 +361,105 @@ class FakeModerationRepository implements ModerationRepository {
         Ok<AdminUserSummary>(
           testOverview.users.single.copyWith(isSuspended: isSuspended),
         );
+  }
+}
+
+class FakeRestitutionRepository implements RestitutionRepository {
+  FakeRestitutionRepository({
+    this.restitutionsResult,
+    this.restitutionsResults,
+    this.reportResult,
+    this.reportsResult,
+    this.resolveResult,
+  });
+
+  Result<RestitutionPage>? restitutionsResult;
+  List<Result<RestitutionPage>>? restitutionsResults;
+  int restitutionsCalls = 0;
+  Result<void>? reportResult;
+  Result<RestitutionReportPage>? reportsResult;
+  Result<void>? resolveResult;
+
+  int? lastRestitutionsPage;
+  String? lastRestitutionsSearch;
+  String? lastRestitutionsCategory;
+  String? lastRestitutionsType;
+  String? reportedRecordId;
+  String? reportReason;
+  String? reportDetails;
+  String? lastReportsStatus;
+  String? resolvedReportId;
+  String? resolvedStatus;
+  String? resolutionNote;
+
+  @override
+  Future<Result<RestitutionPage>> getRestitutions({
+    int page = 1,
+    int limit = 20,
+    String? search,
+    String? category,
+    String? type,
+  }) async {
+    lastRestitutionsPage = page;
+    lastRestitutionsSearch = search;
+    lastRestitutionsCategory = category;
+    lastRestitutionsType = type;
+    final results = restitutionsResults;
+    if (results != null && results.isNotEmpty) {
+      final index = restitutionsCalls < results.length
+          ? restitutionsCalls
+          : results.length - 1;
+      restitutionsCalls++;
+      return results[index];
+    }
+    return restitutionsResult ??
+        Ok<RestitutionPage>(
+          RestitutionPage(
+            items: testRestitutionPage.items,
+            page: page,
+            totalPages: testRestitutionPage.totalPages,
+          ),
+        );
+  }
+
+  @override
+  Future<Result<void>> reportRestitution(
+    String recordId, {
+    required String reason,
+    required String details,
+  }) async {
+    reportedRecordId = recordId;
+    reportReason = reason;
+    reportDetails = details;
+    return reportResult ?? const Ok<void>(null);
+  }
+
+  @override
+  Future<Result<RestitutionReportPage>> getRestitutionReports({
+    int page = 1,
+    int limit = 20,
+    String? status,
+  }) async {
+    lastReportsStatus = status;
+    return reportsResult ??
+        Ok<RestitutionReportPage>(
+          RestitutionReportPage(
+            items: testRestitutionReportPage.items,
+            page: page,
+            totalPages: testRestitutionReportPage.totalPages,
+          ),
+        );
+  }
+
+  @override
+  Future<Result<void>> resolveRestitutionReport(
+    String reportId, {
+    required String status,
+    String? note,
+  }) async {
+    resolvedReportId = reportId;
+    resolvedStatus = status;
+    resolutionNote = note;
+    return resolveResult ?? const Ok<void>(null);
   }
 }

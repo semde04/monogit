@@ -164,6 +164,17 @@ class _ClaimCard extends StatelessWidget {
                     ?.copyWith(fontWeight: FontWeight.w600),
               ),
             ],
+            if (claim.timeline.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 10),
+              const Text(
+                'Historique de suivi',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 8),
+              _ClaimTimeline(entries: claim.timeline),
+            ],
             if (claim.status == 'accepted' || claim.status == 'returned') ...[
               const SizedBox(height: 12),
               const Divider(height: 1),
@@ -257,6 +268,66 @@ class _ClaimCard extends StatelessWidget {
   }
 }
 
+String _formatClaimDate(DateTime value) =>
+    '${value.day.toString().padLeft(2, '0')}/${value.month.toString().padLeft(2, '0')}/${value.year} à ${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
+
+IconData _timelineIcon(String type) => switch (type) {
+  'claim.created' => Icons.person_add_outlined,
+  'claim.status' => Icons.gavel_outlined,
+  'claim.return.confirmation' => Icons.handshake_outlined,
+  'claim.returned' => Icons.check_circle_outline,
+  _ => Icons.history_outlined,
+};
+
+class _ClaimTimeline extends StatelessWidget {
+  const _ClaimTimeline({required this.entries});
+  final List<ClaimTimelineEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final ordered = [...entries]..sort((a, b) => a.at.compareTo(b.at));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final entry in ordered)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  _timelineIcon(entry.type),
+                  size: 16,
+                  color: const Color(0xff236b5d),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        entry.summary,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${entry.actorName} · ${_formatClaimDate(entry.at)}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: Colors.black54,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 String _returnAction({required bool incoming, required String itemType}) {
   final isFound = itemType == 'FOUND';
   final isFinder = incoming == isFound;
@@ -271,10 +342,9 @@ class _ReturnReceipt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final when = claim.returnedAt;
-    final date = when == null
+    final date = claim.returnedAt == null
         ? 'Date non disponible'
-        : '${when.day.toString().padLeft(2, '0')}/${when.month.toString().padLeft(2, '0')}/${when.year} à ${when.hour.toString().padLeft(2, '0')}:${when.minute.toString().padLeft(2, '0')}';
+        : _formatClaimDate(claim.returnedAt!);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),

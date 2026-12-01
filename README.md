@@ -13,14 +13,14 @@ Projet universitaire « Advanced Mobile Development » : API Express/TypeScript,
 
 - `app/lib/core/` — configuration `API_BASE_URL`, client Dio, intercepteur de refresh, stockage de tokens, router GoRouter et notifications push.
 - `app/lib/features/` — structure feature-first : `domain` (entities, repositories, usecases), `data` (models, datasources, repositories) et `presentation` (BLoC, pages).
-- Les écrans principaux sont `discover`, `items/:id`, `items/new`, `claims`, `chat/:claimId`, `profile` et `admin`.
+- Les écrans principaux sont `discover`, `items/:id`, `items/new`, `claims`, `chat/:claimId`, `restitutions`, `profile` et `admin`.
 - Le portail web réutilise les mêmes couches domaine/données/présentation que l’application mobile, avec un build Flutter dédié.
 - Les états d’erreur, le cache local et le repli mémoire de session sont traités dans `app/lib/core/` et les blocs des features.
 
 ## Qualité
 
-- API : `npm run typecheck` puis `npm test` dans `api/` — 21 tests d’intégration avec MongoDB de test.
-- Flutter : `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` dans `app/` — 30 tests.
+- API : `npm run typecheck` puis `npm test` dans `api/` — 24 tests d’intégration avec MongoDB de test.
+- Flutter : `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` dans `app/` — 37 tests.
 - Dernier run CI vert sur `main` : `46067765719` (API, Flutter, build web et déploiement Firebase Hosting).
 - Aucun secret de production n’est versionné : `API_BASE_URL` et `FIREBASE_SERVICE_ACCOUNT` sont fournis par GitHub Actions.
 - Un scan de l’historique git doit être exécuté avant la soutenance pour confirmer l’absence de secrets.
@@ -81,13 +81,17 @@ Base : `/api/v1`. `🔒` = access token Bearer requis, `👑` = rôle `admin` re
 | POST | `/claims/:claimId/confirm-return` | 🔒 | Confirmation de restitution par les deux parties |
 | GET | `/messages/claims/:claimId` | 🔒 | Historique paginé d’une conversation |
 | POST | `/messages` | 🔒 | Envoyer un message dans une réclamation |
+| GET | `/restitutions` | 🔒 | Historique public anonymisé des objets restitués, filtres `search`, `category`, `type` |
+| POST | `/restitutions/:recordId/reports` | 🔒 | Signaler une restitution (un signalement par étudiant) |
 | GET | `/admin/overview` | 👑 | Statistiques (dont comptes/actions du jour) et listes paginées |
 | GET | `/admin/activity` | 👑 | Journal paginé des activités (`?type=auth.register`...) |
 | PATCH | `/admin/items/:itemId/moderation` | 👑 | Retrait/rétablissement d’une annonce |
 | GET | `/admin/items` | 👑 | Toutes les publications, filtres `search`, `type`, `isClosed`, `isRemoved`, `isReturned` |
 | PATCH | `/admin/users/:userId/suspension` | 👑 | Suspension réversible d’un compte (`isSuspended`, motif obligatoire pour suspendre) |
+| GET | `/admin/restitution-reports` | 👑 | File des litiges de restitution, filtre `status` (`pending`, `resolved`, `dismissed`) |
+| PATCH | `/admin/restitution-reports/:reportId` | 👑 | Traiter ou rejeter un signalement (`status`, note obligatoire pour `resolved`) |
 
-Un compte suspendu peut encore appeler `/auth/me` et `/auth/refresh`, mais les routes métier répondent `403 ACCOUNT_SUSPENDED`. La self-suspension et la suspension d’un compte admin sont refusées. La restitution finale journalise l’événement `item.returned`.
+Un compte suspendu peut encore appeler `/auth/me` et `/auth/refresh`, mais les routes métier répondent `403 ACCOUNT_SUSPENDED`. La self-suspension et la suspension d’un compte admin sont refusées. La restitution finale journalise l’événement `item.returned`, alimente l’historique public anonymisé et n’est arbitrée par l’admin qu’en cas de signalement.
 
 Pagination : `?page=1&limit=20` sur toutes les listes ; `page` ≥ 1, `limit` entre 1 et 50. Les réponses de liste contiennent `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }`. Les erreurs suivent `{ "error": "CODE", "message": "...", "details": ... }` (422 pour une validation échouée).
 
@@ -112,7 +116,7 @@ Le mot de passe est haché en Argon2id. Aucun compte ni secret de production n�
 - Kagambega Geraldine — Quality lead : CI, tests, lints et builds de release.
 - Ouedraogo Corneille — Team lead : planification, intégration finale et documentation.
 
-Les PR principales de chaque membre sont liées dans `docs/report.pdf`, section 8. Les décisions intégrées sont la suspension réversible, le badge avec journal pour l’objet retrouvé et l’affichage de toutes les publications avec pagination.
+Les PR principales de chaque membre sont liées dans `docs/report.pdf`, section 8. Les décisions intégrées sont la suspension réversible, le badge avec journal pour l’objet retrouvé, l’affichage de toutes les publications avec pagination, la timeline privée des réclamations et le registre public des restitutions avec litiges admin.
 
 ## Liens de déploiement
 

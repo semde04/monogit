@@ -61,6 +61,39 @@ describe('Claims and private messages API', () => {
     assert.equal(claims.body.data.claims[0].proofAnswer, 'Un carnet rouge');
   });
 
+  it('conserve une timeline lisible de la création à la restitution', async () => {
+    await api
+      .post(`/api/v1/claims/${claimId}/confirm-return`)
+      .set(bearer(claimantToken));
+    await api
+      .post(`/api/v1/claims/${claimId}/confirm-return`)
+      .set(bearer(ownerToken));
+
+    const claims = await api
+      .get('/api/v1/claims')
+      .set(bearer(ownerToken));
+    assert.equal(claims.status, 200);
+    const timeline = claims.body.data.claims[0].timeline as Array<{
+      type: string;
+      actorRole: string;
+      summary: string;
+    }>;
+    assert.deepEqual(
+      timeline.map((entry) => entry.type),
+      [
+        'claim.created',
+        'claim.status',
+        'claim.return.confirmation',
+        'claim.return.confirmation',
+        'claim.returned',
+      ],
+    );
+    assert.equal(timeline[0]?.actorRole, 'claimant');
+    assert.match(timeline[0]?.summary ?? '', /a réclamé « Sac bleu »/);
+    assert.equal(timeline[1]?.actorRole, 'owner');
+    assert.equal(timeline[4]?.actorRole, 'system');
+  });
+
   it('permet aux participants de discuter et refuse l’accès aux autres utilisateurs', async () => {
     const sent = await api
       .post('/api/v1/messages')
