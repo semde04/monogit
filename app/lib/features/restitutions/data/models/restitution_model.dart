@@ -22,6 +22,7 @@ class RestitutionModel {
     itemType: json['itemType']?.toString() ?? 'FOUND',
     category: json['category']?.toString() ?? 'AUTRE',
     returnedAt: _date(json['returnedAt'] ?? json['createdAt']),
+    imageData: json['imageData']?.toString(),
     reportsCount: json['reportsCount'] is num
         ? (json['reportsCount'] as num).toInt()
         : 0,

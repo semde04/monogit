@@ -14,12 +14,18 @@ class RestitutionReport extends Equatable {
     required this.details,
     required this.status,
     required this.createdAt,
+    this.imageData,
+    this.finderName = 'Non renseigné',
+    this.claimantName = 'Non renseigné',
+    this.recipientName = 'Non renseigné',
     this.resolutionNote,
     this.resolvedAt,
   });
 
   final String id, recordId, itemTitle, itemType, category;
   final String reporterName, reporterEmail, reason, details, status;
+  final String? imageData;
+  final String finderName, claimantName, recipientName;
   final DateTime returnedAt, createdAt;
   final String? resolutionNote;
   final DateTime? resolvedAt;
@@ -38,6 +44,10 @@ class RestitutionReport extends Equatable {
     details,
     status,
     createdAt,
+    imageData,
+    finderName,
+    claimantName,
+    recipientName,
     resolutionNote,
     resolvedAt,
   ];

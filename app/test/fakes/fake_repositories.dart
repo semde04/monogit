@@ -102,12 +102,16 @@ final testAdminItemsPage = AdminItemPage(
   totalPages: 2,
 );
 
+const testImageData =
+    'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+
 final testRestitution = Restitution(
   id: 'r1',
   itemTitle: 'Sac restitué',
   itemType: 'FOUND',
   category: 'BAGS',
   returnedAt: DateTime(2026, 11, 30),
+  imageData: testImageData,
   reportsCount: 1,
 );
 
@@ -124,8 +128,12 @@ final testRestitutionReport = RestitutionReport(
   itemType: 'FOUND',
   category: 'BAGS',
   returnedAt: DateTime(2026, 11, 30),
-  reporterName: 'Bob',
-  reporterEmail: 'bob@univ.fr',
+  imageData: testImageData,
+  finderName: 'Alice Trouveuse',
+  claimantName: 'Bob Réclamant',
+  recipientName: 'Bob Réclamant',
+  reporterName: 'Charlie Signalant',
+  reporterEmail: 'charlie@univ.fr',
   reason: 'WRONG_OWNER',
   details: 'Le sac a été rendu à la mauvaise personne.',
   status: 'pending',

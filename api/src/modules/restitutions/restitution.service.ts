@@ -1,6 +1,9 @@
 import { isValidObjectId, Types } from 'mongoose';
 import { AppError } from '../../shared/errors.ts';
 import { recordActivity } from '../admin/activity.service.ts';
+import { UserModel } from '../auth/user.model.ts';
+import { ClaimModel } from '../claims/claim.model.ts';
+import { ItemModel } from '../items/item.model.ts';
 import { RestitutionModel } from './restitution.model.ts';
 import { RestitutionReportModel } from './restitution-report.model.ts';
 import type {
@@ -15,8 +18,84 @@ type RestitutionRecordInput = {
   itemTitle: string;
   itemType: 'FOUND' | 'LOST';
   category: string;
+  imageData?: string;
+  finderName: string;
+  claimantName: string;
+  recipientName: string;
   returnedAt: Date;
 };
+
+type RestitutionReadRecord = {
+  claim?: Types.ObjectId | string | null;
+  itemType?: string | null;
+  imageData?: string | null;
+  finderName?: string | null;
+  claimantName?: string | null;
+  recipientName?: string | null;
+};
+
+async function fillRestitutionFallbacks(
+  records: RestitutionReadRecord[],
+  { withParties }: { withParties: boolean },
+) {
+  const pending = records.filter(
+    (record) =>
+      record.claim &&
+      (!record.imageData ||
+        (withParties && (!record.finderName || !record.claimantName))),
+  );
+  if (pending.length === 0) return;
+
+  const claims = await ClaimModel.find({
+    _id: { $in: pending.map((record) => record.claim) },
+  })
+    .select('item claimant itemOwnerSnapshot')
+    .lean();
+  if (claims.length === 0) return;
+
+  const claimById = new Map(claims.map((claim) => [claim._id.toString(), claim]));
+  const items = await ItemModel.find({
+    _id: { $in: claims.map((claim) => claim.item) },
+  })
+    .select('imageData')
+    .lean();
+  const imageByItem = new Map(
+    items.map((item) => [item._id.toString(), item.imageData ?? null]),
+  );
+
+  const users = withParties
+    ? await UserModel.find({
+        _id: {
+          $in: claims.flatMap((claim) => [
+            claim.claimant,
+            claim.itemOwnerSnapshot,
+          ]),
+        },
+      })
+        .select('name')
+        .lean()
+    : [];
+  const nameByUser = new Map(
+    users.map((user) => [user._id.toString(), user.name]),
+  );
+
+  for (const record of records) {
+    if (!record.claim) continue;
+    const claim = claimById.get(record.claim.toString());
+    if (!claim) continue;
+    if (!record.imageData) {
+      record.imageData = imageByItem.get(claim.item.toString()) ?? null;
+    }
+    if (!withParties) continue;
+    const claimantName =
+      nameByUser.get(claim.claimant.toString()) ?? 'Utilisateur';
+    const ownerName =
+      nameByUser.get(claim.itemOwnerSnapshot.toString()) ?? 'Utilisateur';
+    record.finderName ??= record.itemType === 'LOST' ? claimantName : ownerName;
+    record.claimantName ??= claimantName;
+    record.recipientName ??= record.itemType === 'LOST' ? ownerName : claimantName;
+  }
+}
 
 export async function recordRestitution(input: RestitutionRecordInput) {
   if (!isValidObjectId(input.claimId)) return;
@@ -28,6 +107,10 @@ export async function recordRestitution(input: RestitutionRecordInput) {
         itemTitle: input.itemTitle,
         itemType: input.itemType,
         category: input.category,
+        imageData: input.imageData,
+        finderName: input.finderName,
+        claimantName: input.claimantName,
+        recipientName: input.recipientName,
         returnedAt: input.returnedAt,
       },
     },
@@ -47,13 +130,14 @@ export async function listRestitutions(query: RestitutionQueryInput) {
 
   const [records, total] = await Promise.all([
     RestitutionModel.find(filter)
-      .select('itemTitle itemType category returnedAt reportsCount createdAt')
+      .select('claim itemTitle itemType category imageData returnedAt reportsCount createdAt')
       .sort({ returnedAt: -1 })
       .skip((query.page - 1) * query.limit)
       .limit(query.limit)
       .lean(),
     RestitutionModel.countDocuments(filter),
   ]);
+  await fillRestitutionFallbacks(records, { withParties: false });
   return { records, total };
 }
 
@@ -108,7 +192,10 @@ export async function listRestitutionReports(query: RestitutionReportQueryInput)
   const [reports, total] = await Promise.all([
     RestitutionReportModel.find(filter)
       .select('record reporter reason details status resolutionNote resolvedAt createdAt')
-      .populate('record', 'itemTitle itemType category returnedAt')
+      .populate(
+        'record',
+        'claim itemTitle itemType category imageData finderName claimantName recipientName returnedAt',
+      )
       .populate('reporter', 'name email matricule')
       .sort({ createdAt: -1 })
       .skip((query.page - 1) * query.limit)
@@ -116,6 +203,12 @@ export async function listRestitutionReports(query: RestitutionReportQueryInput)
       .lean(),
     RestitutionReportModel.countDocuments(filter),
   ]);
+  await fillRestitutionFallbacks(
+    reports
+      .map((report) => report.record)
+      .filter((record) => record && typeof record === 'object') as unknown as RestitutionReadRecord[],
+    { withParties: true },
+  );
   return { reports, total };
 }
 

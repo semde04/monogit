@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -368,15 +370,7 @@ class _RecordCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: _brandSoft,
-            child: Icon(
-              record.itemType == 'LOST'
-                  ? Icons.search_off_outlined
-                  : Icons.redeem_outlined,
-              color: _brand,
-            ),
-          ),
+          _recordImage(record),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -421,6 +415,40 @@ class _RecordCard extends StatelessWidget {
       ),
     ),
   );
+}
+
+Widget _recordImage(Restitution record) {
+  final placeholder = Container(
+    width: 52,
+    height: 52,
+    decoration: BoxDecoration(
+      color: _brandSoft,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(
+      record.itemType == 'LOST'
+          ? Icons.search_off_outlined
+          : Icons.redeem_outlined,
+      color: _brand,
+    ),
+  );
+  final imageData = record.imageData;
+  if (imageData == null || imageData.isEmpty) return placeholder;
+  try {
+    final bytes = base64Decode(imageData.split(',').last);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(12),
+      child: Image.memory(
+        bytes,
+        width: 52,
+        height: 52,
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  } catch (_) {
+    return placeholder;
+  }
 }
 
 class _Tag extends StatelessWidget {

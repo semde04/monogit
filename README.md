@@ -19,8 +19,8 @@ Projet universitaire « Advanced Mobile Development » : API Express/TypeScript,
 
 ## Qualité
 
-- API : `npm run typecheck` puis `npm test` dans `api/` — 24 tests d’intégration avec MongoDB de test.
-- Flutter : `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` dans `app/` — 37 tests.
+- API : `npm run typecheck` puis `npm test` dans `api/` — 25 tests d’intégration avec MongoDB de test.
+- Flutter : `dart format --output=none --set-exit-if-changed lib test`, `flutter analyze`, `flutter test` dans `app/` — 40 tests.
 - Dernier run CI vert sur `main` : `46067765719` (API, Flutter, build web et déploiement Firebase Hosting).
 - Aucun secret de production n’est versionné : `API_BASE_URL` et `FIREBASE_SERVICE_ACCOUNT` sont fournis par GitHub Actions.
 - Un scan de l’historique git doit être exécuté avant la soutenance pour confirmer l’absence de secrets.
@@ -81,7 +81,7 @@ Base : `/api/v1`. `🔒` = access token Bearer requis, `👑` = rôle `admin` re
 | POST | `/claims/:claimId/confirm-return` | 🔒 | Confirmation de restitution par les deux parties |
 | GET | `/messages/claims/:claimId` | 🔒 | Historique paginé d’une conversation |
 | POST | `/messages` | 🔒 | Envoyer un message dans une réclamation |
-| GET | `/restitutions` | 🔒 | Historique public anonymisé des objets restitués, filtres `search`, `category`, `type` |
+| GET | `/restitutions` | 🔒 | Historique public anonymisé des objets restitués avec photo, filtres `search`, `category`, `type` |
 | POST | `/restitutions/:recordId/reports` | 🔒 | Signaler une restitution (un signalement par étudiant) |
 | GET | `/admin/overview` | 👑 | Statistiques (dont comptes/actions du jour) et listes paginées |
 | GET | `/admin/activity` | 👑 | Journal paginé des activités (`?type=auth.register`...) |
@@ -91,7 +91,7 @@ Base : `/api/v1`. `🔒` = access token Bearer requis, `👑` = rôle `admin` re
 | GET | `/admin/restitution-reports` | 👑 | File des litiges de restitution, filtre `status` (`pending`, `resolved`, `dismissed`) |
 | PATCH | `/admin/restitution-reports/:reportId` | 👑 | Traiter ou rejeter un signalement (`status`, note obligatoire pour `resolved`) |
 
-Un compte suspendu peut encore appeler `/auth/me` et `/auth/refresh`, mais les routes métier répondent `403 ACCOUNT_SUSPENDED`. La self-suspension et la suspension d’un compte admin sont refusées. La restitution finale journalise l’événement `item.returned`, alimente l’historique public anonymisé et n’est arbitrée par l’admin qu’en cas de signalement.
+Un compte suspendu peut encore appeler `/auth/me` et `/auth/refresh`, mais les routes métier répondent `403 ACCOUNT_SUSPENDED`. La self-suspension et la suspension d’un compte admin sont refusées. La restitution finale journalise l’événement `item.returned`, alimente l’historique public anonymisé avec la photo de l’objet et n’est arbitrée par l’admin qu’en cas de signalement. La file de litiges admin affiche les noms du trouveur et du réclamant ; ces noms restent masqués dans l’historique public.
 
 Pagination : `?page=1&limit=20` sur toutes les listes ; `page` ≥ 1, `limit` entre 1 et 50. Les réponses de liste contiennent `{ "data": [...], "meta": { "page", "limit", "total", "totalPages" } }`. Les erreurs suivent `{ "error": "CODE", "message": "...", "details": ... }` (422 pour une validation échouée).
 

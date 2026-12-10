@@ -1454,6 +1454,8 @@ class _DisputeRow extends StatelessWidget {
         children: [
           Row(
             children: [
+              _thumbnail(imageData: report.imageData),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   report.itemTitle,
@@ -1480,9 +1482,18 @@ class _DisputeRow extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 7),
+          Text(
+            'Trouveur : ${report.finderName}',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          Text(
+            'Réclamant : ${report.claimantName}',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
           const SizedBox(height: 5),
           Text(
-            '${_reportReasonLabels[report.reason] ?? 'Autre motif'} · ${report.reporterName} · ${_formatDate(report.createdAt)}',
+            '${_reportReasonLabels[report.reason] ?? 'Autre motif'} · signalé par ${report.reporterName} · ${_formatDate(report.createdAt)}',
             style: const TextStyle(color: _muted, fontSize: 11),
           ),
           const SizedBox(height: 6),
@@ -1538,6 +1549,11 @@ Future<void> _openDecisionDialog(
             Text(
               report.itemTitle,
               style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 5),
+            Text(
+              'Trouveur : ${report.finderName}\nRéclamant : ${report.claimantName}',
+              style: const TextStyle(color: _muted, fontSize: 12),
             ),
             const SizedBox(height: 12),
             TextField(

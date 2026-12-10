@@ -1,5 +1,7 @@
 import 'package:equatable/equatable.dart';
 
+const _unset = Object();
+
 class Restitution extends Equatable {
   const Restitution({
     required this.id,
@@ -7,11 +9,13 @@ class Restitution extends Equatable {
     required this.itemType,
     required this.category,
     required this.returnedAt,
+    this.imageData,
     this.reportsCount = 0,
   });
 
   final String id, itemTitle, itemType, category;
   final DateTime returnedAt;
+  final String? imageData;
   final int reportsCount;
 
   Restitution copyWith({
@@ -20,6 +24,7 @@ class Restitution extends Equatable {
     String? itemType,
     String? category,
     DateTime? returnedAt,
+    Object? imageData = _unset,
     int? reportsCount,
   }) => Restitution(
     id: id ?? this.id,
@@ -27,6 +32,9 @@ class Restitution extends Equatable {
     itemType: itemType ?? this.itemType,
     category: category ?? this.category,
     returnedAt: returnedAt ?? this.returnedAt,
+    imageData: identical(imageData, _unset)
+        ? this.imageData
+        : imageData as String?,
     reportsCount: reportsCount ?? this.reportsCount,
   );
 
@@ -37,6 +45,7 @@ class Restitution extends Equatable {
     itemType,
     category,
     returnedAt,
+    imageData,
     reportsCount,
   ];
 }

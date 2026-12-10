@@ -52,6 +52,8 @@ void main() {
     expect(find.text('Objets retrouvés'), findsWidgets);
     expect(find.text('Suspendre'), findsOneWidget);
     expect(find.text('Page 1 / 2'), findsOneWidget);
+    expect(find.text('Trouveur : Alice Trouveuse'), findsOneWidget);
+    expect(find.text('Réclamant : Bob Réclamant'), findsOneWidget);
   });
 
   testWidgets('filtre les annonces et les comptes depuis la recherche', (

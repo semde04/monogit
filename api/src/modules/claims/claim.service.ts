@@ -173,7 +173,7 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
   }
   const claim = await ClaimModel.findById(claimId);
   if (!claim) throw new AppError('Réclamation introuvable.', 404, 'CLAIM_NOT_FOUND');
-  const item = await ItemModel.findById(claim.item).select('title type category owner');
+  const item = await ItemModel.findById(claim.item).select('title type category owner imageData');
   if (!item) throw new AppError('Annonce introuvable.', 404, 'ITEM_NOT_FOUND');
   const ownerId = item.owner.toString();
   const isOwner = userId === ownerId;
@@ -238,6 +238,10 @@ export async function confirmClaimReturn(claimId: string, userId: string) {
       itemTitle: item.title,
       itemType: item.type as 'FOUND' | 'LOST',
       category: item.category,
+      imageData: item.imageData ?? undefined,
+      finderName: finderIsOwner ? owner?.name ?? 'Utilisateur' : claimant?.name ?? 'Utilisateur',
+      claimantName: claimant?.name ?? 'Utilisateur',
+      recipientName: finderIsOwner ? claimant?.name ?? 'Utilisateur' : owner?.name ?? 'Utilisateur',
       returnedAt: confirmedAt,
     }).catch(() => undefined);
     await recordActivity({
